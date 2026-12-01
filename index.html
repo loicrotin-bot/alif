@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calme, respectueux, comme un mushaf qu'on lit chez soi
+IDEA: un mushaf imprimé, papier crème et filets dorés
+PICTURE: le texte arabe lui-même, en continu, mot à mot
+COLOUR and TYPE: crème, encre brune, or ; Scheherazade New pour l'arabe, Georgia pour le français
+LAYOUT: une colonne de lecture, barre du haut fixe avec le choix du verset
+*/
+:root{color-scheme:light dark;--bg:light-dark(#fcf8ee,#16130d);--ink:light-dark(#171510,#efe6d2);--gold:light-dark(#b39a59,#c9ad68);--line:light-dark(#d9c99c,#4a3f28);--soft:light-dark(#efdfb5,#3a3020);--hint:light-dark(#98742e,#e0c27c);--green:light-dark(#526b50,#a9c3a5);--muted:light-dark(#8e805e,#a89b7c);--panel:light-dark(#fffdf6,#1f1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,serif;overflow-x:clip}
+main{max-width:640px;margin:auto;padding:0 18px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .row{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:640px;margin:auto;padding:8px 18px}
+button,select,input{font:inherit;color:inherit}
+button,select{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;cursor:pointer}
+#menu{border:0;font-size:24px;width:44px}
+select{font-size:16px}
+#settings[hidden]{display:none}
+#settings{max-width:640px;margin:auto;padding:4px 18px 14px;display:grid;gap:12px;max-height:70vh;overflow-y:auto}
+#settings label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+#settings input[type=range]{width:55%}
+#settings input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+.reports{border-top:1px solid var(--line);padding-top:10px;font-size:15px}
+.reports .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.reports ol{margin:8px 0 0;padding-inline-start:22px;font-size:14px;color:var(--muted)}
+.reports li{margin-bottom:4px}
+.reports .ra{font-family:'Scheherazade New',serif;font-size:20px;color:var(--ink)}
+#copyBox{width:100%;min-height:120px;font:13px/1.4 Arial,sans-serif;margin-top:8px}
+.toast,#resume{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:7;background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;font-size:15px;box-shadow:0 6px 20px rgb(0 0 0/.15);white-space:nowrap;transition:opacity .4s}
+.hide{opacity:0;pointer-events:none}
+#resume button,#selbar button{min-height:40px;padding:4px 12px;font-size:15px}
+#selbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:6;background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:6px;display:flex;align-items:center;gap:6px;box-shadow:0 6px 20px rgb(0 0 0/.15);white-space:nowrap}
+#selbar[hidden]{display:none}
+#selCount{padding:0 6px;font-size:14px;color:var(--muted)}
+@font-face{font-family:QBSML;src:url(https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0/fonts-woff2/QCF4_QBSML.woff2) format('woff2');font-display:block}
+.cart{margin:34px 0 26px}
+.cart svg{display:block;width:100%;height:auto;overflow:visible}
+.cart .fr1{fill:light-dark(#f4ecd8,#241e14);stroke:var(--gold)}
+.cart .fr2{fill:light-dark(#fffaf0,#1b170f);stroke:var(--gold)}
+.cart .orn{fill:none;stroke:var(--gold)}
+.cart text{font-family:QBSML;fill:var(--ink)}
+.bsm{font-family:QBSML;direction:ltr;text-align:center;font-size:30px;line-height:1.7;margin:0 0 12px}
+.bsm[hidden]{display:none}
+#sura{max-width:52vw;font-size:15px}
+#verse{font-size:15px}
+.ar{font-family:'Scheherazade New','Traditional Arabic',serif;font-size:34px;text-align:center;direction:rtl}
+.basmala{margin:6px 0 10px}
+#text{line-height:2.9;padding-bottom:40vh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#text.multi{line-height:3.6}
+.word{font:inherit;display:inline-block;position:relative;line-height:1.55;border:0;padding:0 1px;min-height:0;border-radius:4px;background:transparent;color:inherit;-webkit-tap-highlight-color:transparent}
+.word.on{background:var(--soft)}
+.word.sel{background:var(--soft);box-shadow:0 0 0 1px var(--gold)}
+.word:focus-visible{outline:2px solid var(--gold)}
+.hint{position:absolute;top:100%;left:50%;transform:translateX(-50%);direction:ltr;white-space:nowrap;font:bold 14px/1.4 Georgia,serif;color:var(--hint);z-index:2;pointer-events:none;background:var(--bg);padding:0 4px;border-radius:4px}
+.hint small{display:block;color:var(--green);font:13px/1.35 Georgia,serif;white-space:normal;min-width:80px;max-width:150px}
+.hint.m{white-space:normal;width:max(100%,52px);text-align:center;font-size:12px;line-height:1.25;overflow-wrap:anywhere;padding:0 1px;background:transparent}
+.hint.m small{min-width:0;max-width:none;font-size:11px;line-height:1.2}
+.medal{display:inline-block;border:1px solid var(--gold);border-radius:40%;font-size:.5em;line-height:1.4;padding:2px 7px;min-height:0;color:var(--gold);vertical-align:middle;margin:0 2px;background:transparent;font-family:inherit;cursor:pointer}
+.medal.open{background:var(--gold);color:var(--bg)}
+.full{display:block;direction:ltr;text-align:left;margin:4px 0 16px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-inline-start:3px solid var(--gold);border-radius:8px;line-height:1.5}
+.full .ph{display:block;font:italic 16px/1.5 Georgia,serif;color:var(--hint);margin-bottom:6px}
+.full .tr{display:block;font:16px/1.55 Georgia,serif;color:var(--ink)}
+.full .lbl{display:block;font:12px Arial,sans-serif;color:var(--muted);margin-bottom:2px}
+.fr{display:none;direction:ltr;text-align:left;font:16px/1.55 Georgia,serif;color:var(--muted);margin:2px 0 14px;padding:6px 10px;border-inline-start:2px solid var(--line)}
+.fr b{color:var(--gold);font-weight:normal}
+body.showfr .fr{display:block}
+#status{font:12px Arial,sans-serif;color:var(--muted);text-align:center;margin:10px 0 0}
+.credit{font:12px Arial,sans-serif;color:var(--muted);text-align:center;margin:0 0 30px}
+@media (prefers-reduced-motion:reduce){.toast,#resume{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="row">
+    <button id="menu" aria-label="Réglages" aria-expanded="false">☰</button>
+    <select id="sura" aria-label="Choisir la sourate"></select>
+    <select id="verse" aria-label="Aller au verset"></select>
+  </div>
+  <section id="settings" hidden>
+    <label>Taille du texte <input id="size" type="range" min="25" max="48" value="34"></label>
+    <label>Aide sur le mot touché
+      <select id="mode">
+        <option value="both">Phonétique et traduction</option>
+        <option value="p">Phonétique uniquement</option>
+      </select>
+    </label>
+    <label>Traduction française des versets <input id="showfr" type="checkbox"></label>
+    <div class="reports">
+      <strong>Mes signalements (<span id="repCount">0</span>)</strong>
+      <div class="acts">
+        <button id="repCopy">Copier pour Claude</button>
+        <button id="repClear">Tout effacer</button>
+      </div>
+      <textarea id="copyBox" hidden readonly></textarea>
+      <ol id="repList"></ol>
+    </div>
+  </section>
+</div>
+
+<main>
+  <div class="cart">
+    <svg viewBox="0 0 356 72" role="img" aria-labelledby="sname">
+      <title id="sname"></title>
+      <rect class="fr1" x="1" y="1" width="354" height="70" rx="14" stroke-width="1.4"/>
+      <rect class="orn" x="7" y="7" width="342" height="58" rx="9" stroke-width=".8"/>
+      <path class="fr2" d="M92 13 H264 L276 36 L264 59 H92 L80 36 Z" stroke-width="1.1"/>
+      <g class="orn" stroke-width="1">
+        <path d="M16 36 L30 22 L44 36 L30 50 Z"/><path d="M30 28 L38 36 L30 44 L22 36 Z"/>
+        <path d="M44 36 L58 22 L72 36 L58 50 Z"/><circle cx="58" cy="36" r="3.5"/>
+        <path d="M30 22 H58 M30 50 H58 M72 36 H80"/>
+        <path d="M340 36 L326 22 L312 36 L326 50 Z"/><path d="M326 28 L334 36 L326 44 L318 36 Z"/>
+        <path d="M312 36 L298 22 L284 36 L298 50 Z"/><circle cx="298" cy="36" r="3.5"/>
+        <path d="M326 22 H298 M326 50 H298 M284 36 H276"/>
+      </g>
+      <text id="sglyph" x="178" y="42" text-anchor="middle" font-size="34" aria-hidden="true"></text>
+    </svg>
+  </div>
+  <p class="bsm" id="bsm" aria-label="Bismillah ar-Rahman ar-Rahim">&#xFAD3;&#xFAD2;&#xFAD1;&#xFAD0;</p>
+  <div id="text" class="ar"></div>
+  <p id="status">Chargement…</p>
+  <p class="credit">Touche le numéro d'un verset pour l'afficher en entier. Appui long puis glisser pour sélectionner plusieurs mots.<br>Texte uthmani et calligraphie des titres : Complexe du Roi Fahd · Phonétique et sens des mots : Quran.com · Traduction des versets : Muhammad Hamidullah (tanzil.net)</p>
+</main>
+
+<div id="selbar" hidden>
+  <span id="selCount"></span>
+  <button id="selReport">Signaler</button>
+  <button id="selClose" aria-label="Fermer la sélection">✕</button>
+</div>
+
+<div id="resume" class="hide" role="status">
+  <span id="resumeText"></span>
+  <button id="toStart">Début</button>
+</div>
+
+<div id="toast" class="toast hide" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const LAST = 'coran-mot-a-mot:sourate';
+let sura = 2, KEY = 'coran-mot-a-mot:baqara', INDEX = [];
+const keyFor = n => n === 2 ? 'coran-mot-a-mot:baqara' : 'coran-mot-a-mot:s' + n;
+const SET = 'coran-mot-a-mot:settings';
+const REP = 'coran-mot-a-mot:signalements';
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const toArabic = n => String(n).replace(/\d/g, d => AR_DIGITS[d]);
+
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+let verses = [];
+let words = [];          // tous les boutons-mots dans l'ordre de lecture
+let active = null;       // mot touché (appui court)
+let selection = [];      // mots sélectionnés en glissant
+let settings = Object.assign({ size: 34, mode: 'both', showfr: false }, load(SET, {}));
+
+function applySettings() {
+  $('text').style.fontSize = settings.size + 'px';
+  $('size').value = settings.size;
+  $('mode').value = settings.mode;
+  $('showfr').checked = settings.showfr;
+  document.body.classList.toggle('showfr', settings.showfr);
+}
+
+function build() {
+  const frag = document.createDocumentFragment();
+  let k = 0;
+  verses.forEach((v, i) => {
+    v.w.forEach(([arabic], j) => {
+      const b = document.createElement('button');
+      b.className = 'word';
+      b.id = 'w' + i + '-' + j;
+      b.dataset.v = i;
+      b.dataset.j = j;
+      b.dataset.k = k++;
+      b.setAttribute('aria-pressed', 'false');
+      b.textContent = arabic;
+      frag.append(b, ' ');
+    });
+    const m = document.createElement('button');
+    m.className = 'medal';
+    m.dataset.v = i;
+    m.setAttribute('aria-label', 'Afficher le verset ' + v.n + ' en entier');
+    m.setAttribute('aria-expanded', 'false');
+    m.textContent = toArabic(v.n);
+    frag.append(m, ' ');
+    const fr = document.createElement('span');
+    fr.className = 'fr';
+    fr.dataset.v = i;
+    const num = document.createElement('b');
+    num.textContent = v.n + '. ';
+    fr.append(num, v.fr);
+    frag.append(fr);
+  });
+  $('text').replaceChildren(frag);
+  words = [...$('text').querySelectorAll('.word')];
+}
+
+const dataOf = b => verses[b.dataset.v].w[b.dataset.j];
+
+function makeHint(b, multi) {
+  const [, phon, french] = dataOf(b);
+  const hint = document.createElement('span');
+  hint.className = multi ? 'hint m' : 'hint';
+  hint.textContent = phon;
+  if (settings.mode === 'both' && french) {
+    const s = document.createElement('small');
+    s.textContent = french;
+    hint.append(s);
+  }
+  b.append(hint);
+}
+
+/* ---------- appui court : un mot ---------- */
+function closeHint() {
+  if (!active) return;
+  active.classList.remove('on');
+  active.setAttribute('aria-pressed', 'false');
+  active.querySelector('.hint')?.remove();
+  active = null;
+}
+
+function openHint(b) {
+  closeHint();
+  makeHint(b, false);
+  b.classList.add('on');
+  b.setAttribute('aria-pressed', 'true');
+  active = b;
+}
+
+/* ---------- appui long + glisser : plusieurs mots ---------- */
+function clearSelection() {
+  selection.forEach(b => { b.classList.remove('sel'); b.querySelector('.hint')?.remove(); });
+  selection = [];
+  $('text').classList.remove('multi');
+  $('selbar').hidden = true;
+}
+
+function selectRange(a, z) {
+  const lo = Math.min(a, z), hi = Math.max(a, z);
+  const next = words.slice(lo, hi + 1);
+  selection.forEach(b => { if (!next.includes(b)) { b.classList.remove('sel'); b.querySelector('.hint')?.remove(); } });
+  next.forEach(b => { if (!b.classList.contains('sel')) { b.classList.add('sel'); makeHint(b, true); } });
+  selection = next;
+  $('text').classList.toggle('multi', selection.length > 1);
+  $('selCount').textContent = selection.length + (selection.length > 1 ? ' mots' : ' mot');
+  $('selbar').hidden = false;
+}
+
+const wordAt = (x, y) => document.elementFromPoint(x, y)?.closest?.('.word');
+
+let pressTimer = null, selecting = false, anchor = -1, startX = 0, startY = 0, swallowUntil = 0;
+
+function startPress(b, x, y) {
+  clearTimeout(pressTimer);
+  startX = x; startY = y;
+  pressTimer = setTimeout(() => {
+    selecting = true;
+    closeHint();
+    clearSelection();
+    anchor = +b.dataset.k;
+    selectRange(anchor, anchor);
+  }, 380);
+}
+
+function movePress(x, y) {
+  if (!selecting) {
+    if (Math.hypot(x - startX, y - startY) > 10) clearTimeout(pressTimer);
+    return;
+  }
+  const w = wordAt(x, y);
+  if (w) selectRange(anchor, +w.dataset.k);
+}
+
+function endPress() {
+  clearTimeout(pressTimer);
+  if (selecting) swallowUntil = Date.now() + 450;
+  selecting = false;
+}
+
+const text = $('text');
+text.addEventListener('touchstart', e => {
+  const b = e.target.closest('.word');
+  if (!b || e.touches.length > 1) return;
+  startPress(b, e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+text.addEventListener('touchmove', e => {
+  if (selecting) e.preventDefault();
+  movePress(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+text.addEventListener('touchend', endPress);
+text.addEventListener('touchcancel', endPress);
+text.addEventListener('contextmenu', e => e.preventDefault());
+
+text.addEventListener('mousedown', e => {
+  const b = e.target.closest('.word');
+  if (b && e.button === 0) startPress(b, e.clientX, e.clientY);
+});
+window.addEventListener('mousemove', e => { if (e.buttons === 1) movePress(e.clientX, e.clientY); });
+window.addEventListener('mouseup', endPress);
+
+function toggleFull(m) {
+  const i = +m.dataset.v;
+  const next = m.nextElementSibling;
+  if (next && next.classList.contains('full')) {
+    next.remove();
+    m.classList.remove('open');
+    m.setAttribute('aria-expanded', 'false');
+    return;
+  }
+  const v = verses[i];
+  const box = document.createElement('span');
+  box.className = 'full';
+  const l1 = document.createElement('span'); l1.className = 'lbl'; l1.textContent = 'Phonétique · verset ' + v.n;
+  const ph = document.createElement('span'); ph.className = 'ph'; ph.textContent = v.w.map(w => w[1]).join(' ');
+  const l2 = document.createElement('span'); l2.className = 'lbl'; l2.textContent = 'Traduction (Hamidullah)';
+  const tr = document.createElement('span'); tr.className = 'tr'; tr.textContent = v.fr;
+  box.append(l1, ph, l2, tr);
+  m.after(box);
+  m.classList.add('open');
+  m.setAttribute('aria-expanded', 'true');
+}
+
+text.addEventListener('click', e => {
+  const m = e.target.closest('.medal');
+  if (m) { toggleFull(m); return; }
+  const b = e.target.closest('.word');
+  if (!b || Date.now() < swallowUntil) return;
+  if (selection.length) clearSelection();
+  if (b === active) { closeHint(); } else { openHint(b); }
+  const st = load(KEY, {});
+  st.w = active ? active.id : null;
+  save(KEY, st);
+});
+
+$('selClose').onclick = clearSelection;
+
+/* ---------- signalements ---------- */
+let toastTimer;
+function toast(msg) {
+  $('toast').textContent = msg;
+  $('toast').classList.remove('hide');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.add('hide'), 2500);
+}
+
+function renderReports() {
+  const list = load(REP, []);
+  $('repCount').textContent = list.length;
+  $('repList').replaceChildren(...list.map(r => {
+    const li = document.createElement('li');
+    const ar = document.createElement('span');
+    ar.className = 'ra';
+    ar.textContent = r.ar;
+    li.append('Sourate ' + (r.s || 2) + ', verset ' + r.v + ' : ', ar, ' — ' + r.fr);
+    return li;
+  }));
+}
+
+$('selReport').onclick = () => {
+  if (!selection.length) return;
+  const items = selection.map(dataOf);
+  const list = load(REP, []);
+  list.push({
+    s: sura,
+    v: verses[selection[0].dataset.v].n,
+    ar: items.map(w => w[0]).join(' '),
+    ph: items.map(w => w[1]).join(' '),
+    fr: items.map(w => w[2] || '?').join(' · ')
+  });
+  save(REP, list);
+  renderReports();
+  clearSelection();
+  toast('Signalé (' + list.length + ' au total)');
+};
+
+function reportText() {
+  return 'Signalements Coran mot à mot\n' + load(REP, []).map((r, i) =>
+    (i + 1) + '. Sourate ' + (r.s || 2) + ', verset ' + r.v + ' : ' + r.ar + ' | ' + r.ph + ' | ' + r.fr).join('\n');
+}
+
+$('repCopy').onclick = async () => {
+  if (!load(REP, []).length) { toast('Aucun signalement'); return; }
+  const t = reportText();
+  try {
+    await navigator.clipboard.writeText(t);
+    toast('Copié : colle-le dans la conversation');
+  } catch (e) {
+    $('copyBox').hidden = false;
+    $('copyBox').value = t;
+    $('copyBox').select();
+    toast('Sélectionne le texte et copie-le');
+  }
+};
+
+$('repClear').onclick = () => {
+  if ($('repClear').dataset.confirm !== '1') {
+    $('repClear').dataset.confirm = '1';
+    $('repClear').textContent = 'Confirmer l’effacement';
+    setTimeout(() => { $('repClear').dataset.confirm = ''; $('repClear').textContent = 'Tout effacer'; }, 3000);
+    return;
+  }
+  save(REP, []);
+  $('repClear').dataset.confirm = '';
+  $('repClear').textContent = 'Tout effacer';
+  $('copyBox').hidden = true;
+  renderReports();
+};
+
+/* ---------- position de lecture ---------- */
+function currentVerse() {
+  const topH = document.querySelector('.top').getBoundingClientRect().bottom;
+  const x = window.innerWidth / 2;
+  for (let y = topH + 30; y < window.innerHeight; y += 20) {
+    const el = document.elementFromPoint(x, y)?.closest?.('[data-v]');
+    if (el) return +el.dataset.v;
+  }
+  return null;
+}
+
+let ticking = false;
+function remember() {
+  if (ticking || selecting) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    const v = currentVerse();
+    if (v === null) return;
+    if ($('verse').value != v) $('verse').value = v;
+    const st = load(KEY, {});
+    st.v = v;
+    save(KEY, st);
+  });
+}
+
+function goTo(i, smooth) {
+  const target = $('w' + i + '-0');
+  if (!target) return;
+  const topH = document.querySelector('.top').getBoundingClientRect().height;
+  const y = target.getBoundingClientRect().top + window.scrollY - topH - 20;
+  window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' });
+}
+
+let resumeTimer;
+function showResume(n) {
+  $('resumeText').textContent = 'Reprise : ' + (INDEX[sura - 1]?.[2] || '') + ', verset ' + n;
+  $('resume').classList.remove('hide');
+  clearTimeout(resumeTimer);
+  resumeTimer = setTimeout(() => $('resume').classList.add('hide'), 5000);
+}
+
+$('verse').onchange = () => { closeHint(); clearSelection(); goTo(+$('verse').value, true); };
+$('menu').onclick = () => {
+  const s = $('settings');
+  s.hidden = !s.hidden;
+  $('menu').setAttribute('aria-expanded', String(!s.hidden));
+};
+$('size').oninput = e => { settings.size = +e.target.value; applySettings(); save(SET, settings); };
+$('mode').onchange = e => {
+  settings.mode = e.target.value; save(SET, settings);
+  if (active) openHint(active);
+  if (selection.length) { const a = +selection[0].dataset.k, z = +selection[selection.length - 1].dataset.k; clearSelection(); selectRange(a, z); }
+};
+$('showfr').onchange = e => {
+  const v = currentVerse();
+  settings.showfr = e.target.checked; applySettings(); save(SET, settings);
+  if (v !== null) goTo(v, false);
+};
+$('toStart').onclick = () => { $('resume').classList.add('hide'); closeHint(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+window.addEventListener('scroll', remember, { passive: true });
+
+applySettings();
+renderReports();
+
+function openSura(n, fromStart) {
+  n = Math.min(114, Math.max(1, +n || 1));
+  sura = n; KEY = keyFor(n); save(LAST, n);
+  const info = INDEX[n - 1];
+  $('sura').value = n;
+  $('sname').textContent = 'Sourate ' + n + ' · ' + info[2];
+  $('sglyph').textContent = String.fromCharCode(0xF100 + n - 1);
+  $('sglyph').setAttribute('y', (36 + info[5] * 34).toFixed(1));
+  $('bsm').hidden = (n === 1 || n === 9);
+  closeHint(); clearSelection(); active = null;
+  $('text').replaceChildren();
+  $('verse').replaceChildren();
+  $('status').textContent = 'Chargement…';
+  window.scrollTo({ top: 0 });
+  fetch('data/s' + n + '.json')
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(data => {
+      if (sura !== n) return;
+      verses = data;
+      verses.forEach((v, i) => $('verse').add(new Option('Verset ' + v.n, i)));
+      build();
+      $('status').textContent = info[2] + ' · ' + info[3] + ' · ' + verses.length + ' versets';
+      const st = load(KEY, {});
+      if (!fromStart && st.v > 0 && st.v < verses.length) {
+        requestAnimationFrame(() => {
+          goTo(st.v, false);
+          $('verse').value = st.v;
+          if (st.w && $(st.w)) openHint($(st.w));
+          showResume(verses[st.v].n);
+        });
+      }
+      document.fonts?.load('34px "Scheherazade New"').then(() => {
+        if (!document.fonts.check('34px "Scheherazade New"')) $('status').textContent += ' · police de remplacement';
+      }).catch(() => {});
+    })
+    .catch(() => { if (sura === n) $('status').textContent = 'Impossible de charger la sourate.'; });
+}
+
+$('sura').onchange = () => openSura($('sura').value, false);
+
+fetch('data/index.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(idx => {
+    INDEX = idx;
+    idx.forEach(r => $('sura').add(new Option(r[0] + ' · ' + r[2], r[0])));
+    openSura(load(LAST, 2), false);
+  })
+  .catch(() => { $('status').textContent = 'Impossible de charger la liste des sourates.'; });
+}
+</script>
+</body>
+</html>
